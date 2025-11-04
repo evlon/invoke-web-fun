@@ -25,19 +25,32 @@
     <section>
       <h2>场景一：在特定网页中执行 HTTP 请求</h2>
       <label>目标页面匹配（targetUrl）
-        <input id="fetch-target" value="https://httpbin.org/*" />
+        <input id="fetch-target" value="https://chat.deepseek.com/*" />
       </label>
       <label>请求 URL
-        <input id="fetch-url" value="https://httpbin.org/anything" />
+        <input id="fetch-url" value="https://chat.deepseek.com/api/v0/chat/completion" />
       </label>
       <label>请求方法
         <select id="fetch-method">
           <option>GET</option>
-          <option>POST</option>
+          <option selected>POST</option>
         </select>
       </label>
+      <label>请求 Body（原始文本，通常为 JSON）
+        <textarea id="fetch-body" rows="4">{"chat_session_id":"<SESSION_ID>","parent_message_id":null,"prompt":"大家好","ref_file_ids":[],"thinking_enabled":false,"search_enabled":false,"client_stream_id":"<RAND_ID>"}</textarea>
+      </label>
       <label>自定义请求头（JSON）
-        <textarea id="fetch-headers" rows="3">{"X-Custom-Header":"value"}</textarea>
+        <textarea id="fetch-headers" rows="3">{
+  "accept": "*/*",
+  "content-type": "application/json",
+  "authorization": "Bearer <YOUR_TOKEN>",
+  "x-client-platform": "web",
+  "x-client-version": "1.5.0",
+  "x-client-locale": "zh_CN"
+}</textarea>
+      </label>
+      <label>流式响应（event-stream / SSE）
+        <select id="fetch-stream"><option>false</option><option>true</option></select>
       </label>
       <label>超时（毫秒）
         <input id="fetch-timeout" type="number" value="30000" />
@@ -129,12 +142,37 @@
         const targetUrl = document.getElementById('fetch-target').value;
         const url = document.getElementById('fetch-url').value;
         const method = document.getElementById('fetch-method').value;
+        const bodyText = document.getElementById('fetch-body').value;
         const headers = JSON.parse(document.getElementById('fetch-headers').value || '{}');
         const timeout = Number(document.getElementById('fetch-timeout').value || '30000');
+        const stream = document.getElementById('fetch-stream').value === 'true';
         const out = document.getElementById('out-fetch');
         out.textContent = '请求中...';
-        const res = await post('/execute/fetch', { targetUrl, fetchOptions: { url, method, headers }, timeout });
-        out.textContent = JSON.stringify(res, null, 2);
+        const fetchOptions = { url, method, headers };
+        if (method !== 'GET' && bodyText) fetchOptions.body = bodyText;
+        if (!stream) {
+          const res = await post('/execute/fetch', { targetUrl, fetchOptions, timeout });
+          out.textContent = JSON.stringify(res, null, 2);
+        } else {
+          const res = await post('/execute/fetch-stream', { targetUrl, fetchOptions, timeout });
+          out.textContent = JSON.stringify(res, null, 2);
+          if (res && res.success && res.sessionId) {
+            const sid = res.sessionId;
+            out.textContent += "\n--- streaming ---";
+            const es = new EventSource(`${API.replace('/api','')}/api/async/events/${sid}`);
+            es.addEventListener('progress', (ev) => {
+              try {
+                const obj = JSON.parse(ev.data);
+                out.textContent += `\n[chunk ${obj.progress}] ${obj.message}`;
+              } catch {
+                out.textContent += `\n[progress] ${ev.data}`;
+              }
+            });
+            es.addEventListener('complete', (ev) => {
+              out.textContent += `\n[complete] ${ev.data}`;
+            });
+          }
+        }
       };
 
       // 场景二：function

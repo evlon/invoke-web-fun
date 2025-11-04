@@ -106,7 +106,9 @@ pnpm start
   - 打开扩展“选项”页面（Options），在“WebSocket 地址”中填入：`ws://localhost:61171/` 并保存
   - 选项页会显示“已连接/未连接”状态并滚动显示日志
 - 运行/验证：
-  - 访问 `http://localhost:61171/` 内置的 API Caller 页面，按原有四种场景测试（Fetch / Function / Async / EventSource）
+  - 访问 `http://localhost:61171/` 内置的 API Caller 页面，测试：
+    - Fetch（支持自定义 Headers/Body，且可选择是否“流式响应”）
+    - Function / Async / EventSource
   - 后端会通过 WS 将任务下发到扩展，扩展定位目标页并在页面上下文执行，再通过 WS 回传结果
 
 注意：
@@ -143,6 +145,32 @@ curl -X POST http://localhost:61171/api/execute/fetch \
       }'
 ```
 
+流式 Fetch（SSE 转发）示例：
+
+```
+curl -X POST http://localhost:61171/api/execute/fetch-stream \
+  -H 'Content-Type: application/json' \
+  -H 'x-api-key: change-me' \
+  -d '{
+        "targetUrl": "https://chat.deepseek.com/*",
+        "fetchOptions": {
+          "url": "https://chat.deepseek.com/api/v0/chat/completion",
+          "method": "POST",
+          "headers": {
+            "accept": "*/*",
+            "content-type": "application/json",
+            "authorization": "Bearer <YOUR_TOKEN>"
+          },
+          "body": "{\\"prompt\\":\\"hello\\"}"
+        },
+        "timeout": 30000
+      }'
+
+# 然后在浏览器订阅：
+# http://localhost:61171/api/async/events/<sessionId>
+# 其中 <sessionId> 来自上述接口返回 JSON
+```
+
 > 注意：Native App 与扩展需先建立连接（扩展加载后会主动连接）。若尚未连接，将返回错误提示。
 
 ## 目标白名单
@@ -151,12 +179,13 @@ curl -X POST http://localhost:61171/api/execute/fetch \
 
 ```
 allowedTargets = [
-  'https://httpbin.org/*',       // Fetch 演示用
-  'http://localhost:61171/*',    // Demo Target 与 API Caller 本地页面
+  'https://httpbin.org/*',          // Fetch 演示用
+  'http://localhost:61171/*',       // Demo Target 与 API Caller 本地页面
   'https://example.com/*',
   'https://admin.example.com/*',
   'https://data.example.com/import',
-  'https://monitor.example.com/dashboard'
+  'https://monitor.example.com/dashboard',
+  'https://chat.deepseek.com/*'     // DeepSeek 示例（流式 Fetch）
 ]
 ```
 
@@ -170,11 +199,21 @@ allowedTargets = [
 ## API 概要
 
 - `POST /api/execute/fetch`：在指定网页上下文执行 `fetch`。
+- `POST /api/execute/fetch-stream`：在指定网页上下文执行 `fetch` 并以 SSE 方式流式返回；返回 `{ success, sessionId }`，前端通过 `GET /api/async/events/:sessionId` 订阅 `progress/complete`。
 - `POST /api/execute/function`：调用页面函数（支持异步 `Promise`）。
 - `POST /api/execute/async`：在页面中启动长任务，返回 `sessionId`，通过 `SSE` 获取进度与结果。
 - `POST /api/execute/eventsource`：在页面中建立 `EventSource`，返回 `sessionId`，通过 `SSE` 转发事件。
 - `GET  /api/async/events/:sessionId`：订阅异步任务的进度与完成事件（SSE）。
 - `GET  /api/eventsource/events/:sessionId`：订阅页面建立的 `EventSource` 数据事件（SSE）。
+
+### API Caller 使用要点
+
+- 场景一（Fetch）增加了：
+  - “请求 Body（原始文本）”输入框，适合 JSON 文本（不会自动序列化）。
+  - “流式响应”开关：开启后，后端会返回 `sessionId`，页面自动发起 SSE 订阅并在输出窗口持续追加 `progress`。
+- 在进行跨站接口调用时，目标标签页需已打开并匹配到 `targetUrl`；请求在页面上下文执行，默认 `credentials: include`。
+- 若服务端返回 `text/event-stream`，会按 `data:` 消息块解析；非 SSE 文本会按分块回传。
+- DeepSeek 示例需要填写你的真实 `authorization` Token，可能还需附加平台特定头（如 PoW 校验），可直接在“自定义请求头”里补充。
 
 ## 安全与配置
 

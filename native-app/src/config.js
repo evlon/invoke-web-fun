@@ -13,7 +13,8 @@ export const allowedTargets = [
   'https://example.com/*',
   'https://admin.example.com/*',
   'https://data.example.com/import',
-  'https://monitor.example.com/dashboard'
+  'https://monitor.example.com/dashboard',
+  'https://chat.deepseek.com/*'
 ];
 
 // 日志级别：silent | info | debug

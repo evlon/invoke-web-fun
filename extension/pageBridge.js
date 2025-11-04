@@ -6,7 +6,7 @@
 
   async function handleFetch(requestId, payload) {
     try {
-      const { fetchOptions = {}, timeout } = payload || {};
+      const { fetchOptions = {}, timeout, stream } = payload || {};
       const url = fetchOptions.url;
       if (!url) throw new Error('missing url');
 
@@ -20,6 +20,56 @@
       const resp = await fetch(url, options);
       const headersObj = {};
       resp.headers.forEach((v, k) => (headersObj[k] = v));
+
+      // 流式读取：当 payload.stream === true 时，按 event-stream 或文本分块返回
+      if (stream) {
+        const contentType = resp.headers.get('content-type') || '';
+        const reader = resp.body?.getReader?.();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let index = 0;
+
+        if (reader) {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            // event-stream：按空行分割消息块
+            if (contentType.includes('text/event-stream')) {
+              let sepIdx;
+              while ((sepIdx = buffer.indexOf('\n\n')) >= 0) {
+                const block = buffer.slice(0, sepIdx);
+                buffer = buffer.slice(sepIdx + 2);
+                // 提取 data: 行
+                const lines = block.split(/\r?\n/);
+                const datas = [];
+                for (const ln of lines) {
+                  if (ln.startsWith('data:')) datas.push(ln.slice(5).trimStart());
+                }
+                if (datas.length) {
+                  const payloadStr = datas.join('\n');
+                  window.postMessage({ __invokeWebFun: true, kind: 'progress', sessionId: requestId, progress: ++index, message: payloadStr }, '*');
+                }
+              }
+            } else {
+              // 普通文本分块
+              window.postMessage({ __invokeWebFun: true, kind: 'progress', sessionId: requestId, progress: ++index, message: buffer }, '*');
+              buffer = '';
+            }
+          }
+          // 处理剩余缓存
+          if (buffer) {
+            window.postMessage({ __invokeWebFun: true, kind: 'progress', sessionId: requestId, progress: ++index, message: buffer }, '*');
+          }
+        } else {
+          // 不支持 reader 时，回退为一次性文本
+          const text = await resp.text();
+          window.postMessage({ __invokeWebFun: true, kind: 'progress', sessionId: requestId, progress: ++index, message: text }, '*');
+        }
+        window.postMessage({ __invokeWebFun: true, kind: 'complete', sessionId: requestId, result: { success: true, data: { streamed: true, status: resp.status, statusText: resp.statusText, headers: headersObj } } }, '*');
+        clearTimeout(to);
+        return { success: true, data: { streamed: true } };
+      }
 
       let bodyText = await resp.text();
       let body;

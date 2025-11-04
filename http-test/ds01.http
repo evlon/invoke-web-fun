@@ -1,0 +1,47 @@
+curl 'https://chat.deepseek.com/api/v0/chat/completion' \
+  -H 'accept: */*' \
+  -H 'accept-language: zh-CN,zh;q=0.9' \
+  -H 'authorization: Bearer zpagAynqEoJkNU6Cpf3VPK4uoBwDdAXcB5BXmdwcXtkubvy7JRnbZvi7vWfEhctP' \
+  -H 'content-type: application/json' \
+  -b 'HWWAFSESTIME=1762247124679; HWWAFSESID=6afa3858a5d4ea5b88; smidV2=20251104170525224274fac733cb46a1d6e6a81b4040ad00e1ce7bc707972a0; .thumbcache_6b2e5483f9d858d7c661c5e276b6a6ae=nHdvOqspueakgpLhTJUI+1tn8U805itPRepqv8lPYkYgI4NFTf1MhN/8hRq5/QxkTgviElMrPgGygs1qqRQDMg%3D%3D; ds_session_id=114c214fcea34a04aabda5ccb2ad0c92; intercom-device-id-guh50jw4=188aba03-b9b1-4efb-8e47-bb7edfe540f3; intercom-session-guh50jw4=MnRQckJGemxaWnBBVWtWOU5jenlPV3pMVEpxQ29aMHdQYVdkc01hUTEyMzdYNnN2NHp0NGcvcU8zWkhQZWhVeEo1eDVzdng3TWxVakRuZ0JVOFBIVWd4cktXU3R6SytaUDQxbXhoUGVpMEU9LS03WHY1Qis3K3lQeEhLSWgzWWQvS1V3PT0=--1f7e89e21ad12808de679d0d2536768e75e0a48b' \
+  -H 'origin: https://chat.deepseek.com' \
+  -H 'priority: u=1, i' \
+  -H 'referer: https://chat.deepseek.com/a/chat/s/b46fec41-aa3f-487f-93ce-6f311a2a6314' \
+  -H 'sec-ch-ua: "Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"' \
+  -H 'sec-ch-ua-mobile: ?0' \
+  -H 'sec-ch-ua-platform: "macOS"' \
+  -H 'sec-fetch-dest: empty' \
+  -H 'sec-fetch-mode: cors' \
+  -H 'sec-fetch-site: same-origin' \
+  -H 'user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36' \
+  -H 'x-app-version: 20241129.1' \
+  -H 'x-client-locale: zh_CN' \
+  -H 'x-client-platform: web' \
+  -H 'x-client-version: 1.5.0' \
+  -H 'x-ds-pow-response: eyJhbGdvcml0aG0iOiJEZWVwU2Vla0hhc2hWMSIsImNoYWxsZW5nZSI6IjUwOGM2MTY0MGJkYjZhMjlmYjI0OTkxMjI1MGQ1ZTNhNjdjNTRhMWI4YmFmOWMyNTM5NGE0MTFmYWM2MjExNjIiLCJzYWx0IjoiNWExMTk4MGM0OWQ0N2RmNzY4Y2EiLCJhbnN3ZXIiOjY3MTI2LCJzaWduYXR1cmUiOiJjMGNlZDFkNGUwOThkZTkyZTIxMGRlZmUyNDcyMjZmNjRkODUwZmY0MGI2N2FkYzg0M2Q0OTQyZjllNDhlYjA3IiwidGFyZ2V0X3BhdGgiOiIvYXBpL3YwL2NoYXQvY29tcGxldGlvbiJ9' \
+  --data-raw '{"chat_session_id":"b46fec41-aa3f-487f-93ce-6f311a2a6314","parent_message_id":4,"prompt":"你好百度","ref_file_ids":[],"thinking_enabled":false,"search_enabled":false,"client_stream_id":"20251104-8de96656f40c49ab"}'
+
+
+  ---
+  curl 'https://chat.deepseek.com/api/v0/chat/completion' \
+  -H 'accept: */*' \
+  -H 'accept-language: zh-CN,zh;q=0.9' \
+  -H 'authorization: Bearer zpagAynqEoJkNU6Cpf3VPK4uoBwDdAXcB5BXmdwcXtkubvy7JRnbZvi7vWfEhctP' \
+  -H 'content-type: application/json' \
+  -b 'HWWAFSESTIME=1762247124679; HWWAFSESID=6afa3858a5d4ea5b88; smidV2=20251104170525224274fac733cb46a1d6e6a81b4040ad00e1ce7bc707972a0; .thumbcache_6b2e5483f9d858d7c661c5e276b6a6ae=nHdvOqspueakgpLhTJUI+1tn8U805itPRepqv8lPYkYgI4NFTf1MhN/8hRq5/QxkTgviElMrPgGygs1qqRQDMg%3D%3D; ds_session_id=114c214fcea34a04aabda5ccb2ad0c92; intercom-device-id-guh50jw4=188aba03-b9b1-4efb-8e47-bb7edfe540f3; intercom-session-guh50jw4=MnRQckJGemxaWnBBVWtWOU5jenlPV3pMVEpxQ29aMHdQYVdkc01hUTEyMzdYNnN2NHp0NGcvcU8zWkhQZWhVeEo1eDVzdng3TWxVakRuZ0JVOFBIVWd4cktXU3R6SytaUDQxbXhoUGVpMEU9LS03WHY1Qis3K3lQeEhLSWgzWWQvS1V3PT0=--1f7e89e21ad12808de679d0d2536768e75e0a48b' \
+  -H 'origin: https://chat.deepseek.com' \
+  -H 'priority: u=1, i' \
+  -H 'referer: https://chat.deepseek.com/a/chat/s/b46fec41-aa3f-487f-93ce-6f311a2a6314' \
+  -H 'sec-ch-ua: "Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"' \
+  -H 'sec-ch-ua-mobile: ?0' \
+  -H 'sec-ch-ua-platform: "macOS"' \
+  -H 'sec-fetch-dest: empty' \
+  -H 'sec-fetch-mode: cors' \
+  -H 'sec-fetch-site: same-origin' \
+  -H 'user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36' \
+  -H 'x-app-version: 20241129.1' \
+  -H 'x-client-locale: zh_CN' \
+  -H 'x-client-platform: web' \
+  -H 'x-client-version: 1.5.0' \
+  -H 'x-ds-pow-response: eyJhbGdvcml0aG0iOiJEZWVwU2Vla0hhc2hWMSIsImNoYWxsZW5nZSI6IjY0NmYxOTQyMjU0Njk3YjEzODE0MWI0OGFlNjU1NzlhYTIyN2M3ZmE3NmM4ZDQwOGExOWYyNDNhMWU0MjIxM2UiLCJzYWx0IjoiNTM0NTZmZWEzOWEwOGIzNzJkMTYiLCJhbnN3ZXIiOjkxMDM2LCJzaWduYXR1cmUiOiJiYjViMzkwZWY5NTljNzVkNzQzM2M0ZDY4ZDFhNDk3ZmJiNjQ5MDhiNzYzYmNkMmM5MTkzYTcwMTNiY2RjNDMzIiwidGFyZ2V0X3BhdGgiOiIvYXBpL3YwL2NoYXQvY29tcGxldGlvbiJ9' \
+  --data-raw '{"chat_session_id":"b46fec41-aa3f-487f-93ce-6f311a2a6314","parent_message_id":6,"prompt":"好的","ref_file_ids":[],"thinking_enabled":false,"search_enabled":false,"client_stream_id":"20251104-4df2f64367974427"}'

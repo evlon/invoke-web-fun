@@ -75,6 +75,36 @@ export function createApiRouter() {
     }
   });
 
+  // 1.1) 在特定网页中执行 HTTP 请求（流式返回，SSE 转发）
+  router.post('/execute/fetch-stream', async (req, res) => {
+    try {
+      if (!ensureAuth(req, res)) return;
+      const { targetUrl, fetchOptions, timeout } = req.body || {};
+      if (!targetUrl || !fetchOptions || !fetchOptions.url) {
+        return res.status(400).json({ success: false, error: 'invalid_params' });
+      }
+      if (!ensureTargetAllowed(targetUrl)) {
+        return res.status(403).json({ success: false, error: 'target_not_allowed' });
+      }
+      if (!ensureNativeReady(res)) return;
+
+      const sessionId = uuidv4();
+      createSession(sessionId);
+      // 使用 requestId = sessionId，便于前端通过 /api/async/events/:sessionId 订阅进度
+      sendNativeMessage({
+        type: 'execute',
+        op: 'fetch',
+        requestId: sessionId,
+        targetUrl,
+        payload: { fetchOptions, timeout, stream: true }
+      });
+      return res.json({ success: true, sessionId });
+    } catch (e) {
+      log.error('fetch-stream error', e);
+      return res.status(500).json({ success: false, error: 'internal_error' });
+    }
+  });
+
   // 2) 在特定网页中调用页面函数
   router.post('/execute/function', async (req, res) => {
     try {

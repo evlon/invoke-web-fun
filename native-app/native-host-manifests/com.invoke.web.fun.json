@@ -1,0 +1,13 @@
+{
+  "name": "com.invoke.web.fun",
+  "description": "Invoke Web Fun Native Messaging Host",
+  "path": "/usr/bin/env",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://ohnbjlikbnpnihknfmkhikagiedglipb/"
+  ],
+  "args": [
+    "node",
+    "/absolute/path/to/your/workspace/invoke-web-fun/native-app/src/index.js"
+  ]
+}

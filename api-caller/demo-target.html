@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Demo Target Page</title>
+    <style> body { font-family: system-ui; margin: 24px; } code { background:#f6f8fa; padding:2px 4px; } </style>
+  </head>
+  <body>
+    <h1>Demo Target</h1>
+    <p>此页面定义了被调用的函数，供 <code>Invoke Web Fun</code> 扩展在页面上下文中执行。</p>
+
+    <h2>validateUserForm(user)</h2>
+    <p>示例同步/异步函数，检查用户名与邮箱格式，随机模拟建议输出。</p>
+    <pre id="status"></pre>
+
+    <script>
+      window.validateUserForm = async function validateUserForm(user) {
+        const start = performance.now();
+        const errors = [];
+        const suggestions = [];
+        if (!user || !user.username) errors.push('用户名必填');
+        if (!user || !user.email || !/^[^@]+@[^@]+\.[^@]+$/.test(user.email)) errors.push('邮箱格式不正确');
+        if ((user?.password || '').length < 8) suggestions.push('密码强度不足');
+        await new Promise((r) => setTimeout(r, 120)); // 模拟异步校验
+        const execTime = Math.round(performance.now() - start);
+        const result = { isValid: errors.length === 0, errors, suggestions, executionTime: execTime };
+        document.getElementById('status').textContent = 'validateUserForm 执行结果：\n' + JSON.stringify(result, null, 2);
+        return result;
+      };
+
+      // 异步导入任务：parameters, progressCb → Promise<result>
+      window.startDataImport = function startDataImport(parameters, progressCb) {
+        const total = 20; // 模拟 20 步
+        let successCount = 0;
+        let errorCount = 0;
+        return new Promise((resolve) => {
+          let i = 0;
+          const timer = setInterval(() => {
+            i += 1;
+            const ok = Math.random() > 0.05;
+            if (ok) successCount++; else errorCount++;
+            const progress = Math.round((i / total) * 100);
+            progressCb(progress, `处理第 ${i} 步 / 总 ${total} 步`);
+            if (i >= total) {
+              clearInterval(timer);
+              resolve({ totalRecords: total, successCount, errorCount });
+            }
+          }, 200);
+        });
+      };
+    </script>
+  </body>
+  </html>

@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Invoke Web Fun Extension",
+  "version": "0.1.0",
+  "description": "桥接 Native App 到网页上下文，执行 fetch/函数/异步任务/EventSource",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["pageBridge.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

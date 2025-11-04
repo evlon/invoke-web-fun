@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Invoke Web Fun - API Caller</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 24px; }
+      h1 { margin-bottom: 8px; }
+      section { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+      label { display: block; margin: 6px 0; }
+      input, select, textarea { width: 100%; padding: 8px; margin: 4px 0 10px; }
+      button { padding: 8px 12px; }
+      pre { background: #f6f8fa; padding: 12px; overflow: auto; }
+      .hint { color: #666; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>Invoke Web Fun - API Caller</h1>
+    <p class="hint">请先在 Chrome 打开匹配的目标网页标签页：
+      <br>- Fetch 场景：打开 <code>https://httpbin.org/anything</code>（匹配 <code>https://httpbin.org/*</code>）
+      <br>- Function/Async/EventSource 场景：打开 <code>http://localhost:61171/demo-target.html</code>（匹配 <code>http://localhost:61171/*</code>）
+    </p>
+
+    <section>
+      <h2>场景一：在特定网页中执行 HTTP 请求</h2>
+      <label>目标页面匹配（targetUrl）
+        <input id="fetch-target" value="https://httpbin.org/*" />
+      </label>
+      <label>请求 URL
+        <input id="fetch-url" value="https://httpbin.org/anything" />
+      </label>
+      <label>请求方法
+        <select id="fetch-method">
+          <option>GET</option>
+          <option>POST</option>
+        </select>
+      </label>
+      <label>自定义请求头（JSON）
+        <textarea id="fetch-headers" rows="3">{"X-Custom-Header":"value"}</textarea>
+      </label>
+      <label>超时（毫秒）
+        <input id="fetch-timeout" type="number" value="30000" />
+      </label>
+      <button id="btn-fetch">执行 Fetch</button>
+      <pre id="out-fetch"></pre>
+    </section>
+
+    <section>
+      <h2>场景二：在特定网页中调用页面函数</h2>
+      <label>目标页面匹配（targetUrl）
+        <input id="fn-target" value="http://localhost:61171/*" />
+      </label>
+      <label>函数名（如：<code>validateUserForm</code> 或 <code>window.validateUserForm</code>）
+        <input id="fn-name" value="validateUserForm" />
+      </label>
+      <label>参数（JSON）
+        <textarea id="fn-args" rows="3">[{"username":"testuser","email":"test@example.com"}]</textarea>
+      </label>
+      <label>是否期望异步（expectAsync）
+        <select id="fn-expect"><option>true</option><option>false</option></select>
+      </label>
+      <label>超时（毫秒）
+        <input id="fn-timeout" type="number" value="5000" />
+      </label>
+      <button id="btn-fn">调用页面函数</button>
+      <pre id="out-fn"></pre>
+    </section>
+
+    <section>
+      <h2>场景三：在特定网页中执行异步操作</h2>
+      <label>目标页面匹配（targetUrl）
+        <input id="async-target" value="http://localhost:61171/*" />
+      </label>
+      <label>操作名（operation，如：<code>startDataImport</code>）
+        <input id="async-op" value="startDataImport" />
+      </label>
+      <label>参数（JSON）
+        <textarea id="async-params" rows="3">{"fileId":"file_123456","mapping":{"name":"username"}}</textarea>
+      </label>
+      <button id="btn-async-start">启动异步任务</button>
+      <pre id="out-async"></pre>
+      <div>
+        <label>订阅 Session（sessionId）
+          <input id="async-session" placeholder="启动后自动填充" />
+        </label>
+        <button id="btn-async-sub">订阅进度（SSE）</button>
+      </div>
+      <pre id="out-async-sse"></pre>
+    </section>
+
+    <section>
+      <h2>场景四：在特定网页中建立流式连接（EventSource）</h2>
+      <label>目标页面匹配（targetUrl）
+        <input id="es-target" value="http://localhost:61171/*" />
+      </label>
+      <label>流地址（streamUrl，建议使用 Wikimedia RecentChange SSE）
+        <input id="es-url" value="https://stream.wikimedia.org/v2/stream/recentchange" />
+      </label>
+      <label>事件列表（JSON 数组）
+        <input id="es-events" value="[]" />
+      </label>
+      <label>自动重连（autoReconnect）
+        <select id="es-auto"><option>true</option><option>false</option></select>
+      </label>
+      <button id="btn-es-start">建立连接</button>
+      <div>
+        <label>订阅 Session（sessionId）
+          <input id="es-session" placeholder="建立连接后自动填充" />
+        </label>
+        <button id="btn-es-sub">订阅数据（SSE）</button>
+      </div>
+      <pre id="out-es-sse"></pre>
+    </section>
+
+    <script>
+      const API = 'http://localhost:61171/api';
+      const AUTH = { 'x-api-key': 'change-me' };
+
+      async function post(path, body) {
+        const resp = await fetch(API + path, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', ...AUTH }, body: JSON.stringify(body)
+        });
+        return await resp.json();
+      }
+
+      // 场景一：fetch
+      document.getElementById('btn-fetch').onclick = async () => {
+        const targetUrl = document.getElementById('fetch-target').value;
+        const url = document.getElementById('fetch-url').value;
+        const method = document.getElementById('fetch-method').value;
+        const headers = JSON.parse(document.getElementById('fetch-headers').value || '{}');
+        const timeout = Number(document.getElementById('fetch-timeout').value || '30000');
+        const out = document.getElementById('out-fetch');
+        out.textContent = '请求中...';
+        const res = await post('/execute/fetch', { targetUrl, fetchOptions: { url, method, headers }, timeout });
+        out.textContent = JSON.stringify(res, null, 2);
+      };
+
+      // 场景二：function
+      document.getElementById('btn-fn').onclick = async () => {
+        const targetUrl = document.getElementById('fn-target').value;
+        const functionName = document.getElementById('fn-name').value;
+        const args = JSON.parse(document.getElementById('fn-args').value || '[]');
+        const expectAsync = document.getElementById('fn-expect').value === 'true';
+        const timeout = Number(document.getElementById('fn-timeout').value || '5000');
+        const out = document.getElementById('out-fn');
+        out.textContent = '调用中...';
+        const res = await post('/execute/function', { targetUrl, functionName, args, expectAsync, timeout });
+        out.textContent = JSON.stringify(res, null, 2);
+      };
+
+      // 场景三：async
+      document.getElementById('btn-async-start').onclick = async () => {
+        const targetUrl = document.getElementById('async-target').value;
+        const operation = document.getElementById('async-op').value;
+        const parameters = JSON.parse(document.getElementById('async-params').value || '{}');
+        const out = document.getElementById('out-async');
+        out.textContent = '启动任务中...';
+        const res = await post('/execute/async', { targetUrl, operation, parameters, progressCallback: true });
+        out.textContent = JSON.stringify(res, null, 2);
+        if (res && res.success && res.sessionId) {
+          document.getElementById('async-session').value = res.sessionId;
+        }
+      };
+      document.getElementById('btn-async-sub').onclick = () => {
+        const sid = document.getElementById('async-session').value.trim();
+        const out = document.getElementById('out-async-sse');
+        out.textContent = '订阅中...';
+        const es = new EventSource(`${API.replace('/api','')}/api/async/events/${sid}`);
+        es.onmessage = (ev) => {
+          out.textContent += '\n' + ev.data;
+        };
+        es.addEventListener('progress', (ev) => {
+          out.textContent += '\n[progress] ' + ev.data;
+        });
+        es.addEventListener('complete', (ev) => {
+          out.textContent += '\n[complete] ' + ev.data;
+        });
+      };
+
+      // 场景四：eventsource
+      document.getElementById('btn-es-start').onclick = async () => {
+        const targetUrl = document.getElementById('es-target').value;
+        const streamUrl = document.getElementById('es-url').value;
+        const events = JSON.parse(document.getElementById('es-events').value || '[]');
+        const autoReconnect = document.getElementById('es-auto').value === 'true';
+        const res = await post('/execute/eventsource', { targetUrl, streamUrl, events, autoReconnect });
+        const out = document.getElementById('out-es-sse');
+        out.textContent = JSON.stringify(res, null, 2);
+        if (res && res.success && res.sessionId) {
+          document.getElementById('es-session').value = res.sessionId;
+        }
+      };
+      document.getElementById('btn-es-sub').onclick = () => {
+        const sid = document.getElementById('es-session').value.trim();
+        const out = document.getElementById('out-es-sse');
+        out.textContent = '订阅中...';
+        const es = new EventSource(`${API.replace('/api','')}/api/eventsource/events/${sid}`);
+        es.onmessage = (ev) => {
+          out.textContent += '\n' + ev.data;
+        };
+        es.addEventListener('data', (ev) => {
+          out.textContent += '\n[data] ' + ev.data;
+        });
+      };
+    </script>
+  </body>
+  </html>

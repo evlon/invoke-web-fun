@@ -7,6 +7,8 @@ let showInteractions = false; // 是否在 Options 日志中显示消息 JSON
 let bgLogLevel = 'info'; // info | debug
 let reconnectDelay = 1000;
 let pingTimer = null;
+const handledRequests = new Set();
+const REQUEST_TTL_MS = 60000; // 去重键的生存时间，避免内存泄露
 
 function log(...args) {
   const line = ['[InvokeWebFun]', ...args].map(String).join(' ');
@@ -90,6 +92,17 @@ async function onHostMessage(msg) {
   try {
     const { type, op, requestId, targetUrl, payload } = msg || {};
     if (type !== 'execute') return;
+    if (!requestId) {
+      log('execute message missing requestId, ignored');
+      return;
+    }
+    // 去重：同一个 requestId 只处理一次（避免多个 WS 客户端或重复分发）
+    if (handledRequests.has(requestId)) {
+      if (bgLogLevel === 'debug') log('Skip duplicate execute for', requestId);
+      return;
+    }
+    handledRequests.add(requestId);
+    setTimeout(() => handledRequests.delete(requestId), REQUEST_TTL_MS);
     // 查找匹配标签页
     const tabs = await chrome.tabs.query({ url: targetUrl });
     if (!tabs || tabs.length === 0) {
@@ -123,6 +136,7 @@ async function ensureInjected(tabId) {
 
 function sendToContent(tabId, message) {
   return new Promise((resolve) => {
+    console.log("sendToContent", tabId, message);
     chrome.tabs.sendMessage(tabId, message, (response) => {
       resolve(response || { success: false, error: 'no_response' });
     });

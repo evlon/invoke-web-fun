@@ -110,6 +110,7 @@
     if (!isInvokeMsg(data) || data.kind !== 'request') return;
     const { op, requestId, payload } = data;
 
+    console.log('handleRequest', op, requestId, payload);
     let resp;
     if (op === 'fetch') {
       resp = await handleFetch(requestId, payload);
